@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -6,6 +6,7 @@ app = FastAPI()
 
 class TaskCreate(BaseModel):
     title:str | None = None
+    done: bool | None = None
 
 #task list
 tasks = [
@@ -52,3 +53,38 @@ def create_task(task: TaskCreate):
 
     tasks.append(new_task)
     return new_task
+
+@app.put("/tasks/{id}")
+def update_task(id:int, task: TaskCreate):
+    if task.title is None or task.title.strip() == "":
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Title is required"}
+        )
+    
+    for existing_task in tasks:
+        if existing_task["id"] == id:
+            existing_task["title"] = task.title
+
+            if task.done is not None:
+                existing_task["done"] = task.done
+        return existing_task
+    
+    return JSONResponse(
+        status_code=404,
+        content={"error": f"Task {id} not found"}
+    )
+    
+
+
+@app.delete("/tasks/{id}", status_code=204)
+def delete_task(id: int):
+    for index, task in enumerate(tasks):
+        if task["id"] == id:
+            tasks.pop(index)
+            return Response(status_code=204)
+
+    return JSONResponse(
+        status_code=404,
+        content={"error": f"Task {id} not found"}
+    )      
