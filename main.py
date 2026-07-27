@@ -46,18 +46,33 @@ def health_check():
 
 @app.get("/tasks")
 def get_tasks():
+    cursor.execute("SELECT * FROM tasks")
+    rows = cursor.fetchall()
+    tasks = []
+    for row in rows:
+        tasks.append({
+            "id":row[0],
+            "title": row[1],
+            "done": bool(row[2])
+        })
     return tasks
 
 @app.get("/tasks/{id}")
 def get_task(id : int):
-    for task in tasks:
-        if task["id"] == id:
-            return task
-        
-    raise HTTPException(
-        status_code=404, 
-        detail=f"Task {id} not found"
-    )
+    cursor.execute("SELECT * FROM tasks WHERE id=?",(id,))
+    row = cursor.fetchone()
+    if row is None:
+        return JSONResponse(
+            status_code=404,
+            content={"error":"Task not found"}
+        )
+    
+    return {
+        "id": row[0],
+        "title":row[1],
+        "done":bool(row[2])
+    }
+   
 
 @app.post("/tasks",status_code=201)
 def create_task(task: TaskCreate):
