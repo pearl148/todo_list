@@ -103,29 +103,35 @@ def update_task(id:int, task: TaskCreate):
             content={"error": "Title is required"}
         )
     
-    for existing_task in tasks:
-        if existing_task["id"] == id:
-            existing_task["title"] = task.title
-
-            if task.done is not None:
-                existing_task["done"] = task.done
-        return existing_task
-    
-    return JSONResponse(
-        status_code=404,
-        content={"error": f"Task {id} not found"}
+    cursor.execute(
+        "UPDATE tasks SET title = ?, done=? WHERE id=?",(task.title, int(task.done), id)
     )
+    
+    conn.commit()
+
+    if cursor.rowcount == 0:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "Task not found"}
+        )
+    return{
+        "id":id,
+        "title": task.title,
+        "done": task.done
+    }
     
 
 
 @app.delete("/tasks/{id}", status_code=204)
 def delete_task(id: int):
-    for index, task in enumerate(tasks):
-        if task["id"] == id:
-            tasks.pop(index)
-            return Response(status_code=204)
+    cursor.execute("DELETE FROM tasks WHERE id=?", (id,))
+    conn.commit()
 
-    return JSONResponse(
-        status_code=404,
-        content={"error": f"Task {id} not found"}
-    )      
+    if cursor.rowcount == 0:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "Task not found"}
+        )
+    return Response(status_code=204)
+
+       
