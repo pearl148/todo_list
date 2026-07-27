@@ -82,14 +82,18 @@ def create_task(task: TaskCreate):
             content={"error": "Title is required"}
         )
     
-    new_task = {
-        "id" : len(tasks)+1,
-        "title": task.title,
-        "done": False
-    }
+    cursor.execute(
+        "INSERT INTO tasks(title,done) VALUES (?,?)",(task.title, 0)
+    )
+    conn.commit()
 
-    tasks.append(new_task)
-    return new_task
+    new_id = cursor.lastrowid
+    
+    return {
+        "id": new_id,
+        "title": task.title,
+        "done":False
+    }
 
 @app.put("/tasks/{id}")
 def update_task(id:int, task: TaskCreate):
