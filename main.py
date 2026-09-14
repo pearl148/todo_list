@@ -67,7 +67,7 @@ def get_task(id: int):
         "title": row[1],
         "done": bool(row[2])
     }
-
+#creating tasks
 @app.post("/tasks", status_code=201)
 def create_task(task: TaskCreate):
     if task.title is None or task.title.strip() == "":
